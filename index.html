@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Haul // Real Roads &amp; Limits</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: #0c1220;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #4ade80;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0.65rem;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+    }
+
+    .wrap {
+      max-width: 580px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.85rem;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.7);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.55rem;
+    }
+
+    h1 { margin: 0; font-size: 1.08rem; letter-spacing: 0.03em; }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #2563eb;
+    }
+
+    button.secondary { background: #1e293b; color: #e2e8f0; }
+    button.accent { background: var(--accent); color: #05101a; }
+    button.ok { background: #16a34a; color: #fff; }
+    button:active { transform: scale(0.97); }
+
+    .job-banner {
+      background: #070c17;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.5rem 0.7rem;
+      margin-bottom: 0.55rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      text-align: left;
+      font-size: 0.78rem;
+    }
+
+    .job-title { font-weight: 800; }
+    .job-sub { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.35rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .stat {
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.34rem;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 0.58rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .stat strong { font-size: 0.88rem; }
+
+    .dual-view {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 520px) {
+      .dual-view { grid-template-columns: 1fr; }
+      .hud { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .screen-box {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #060911;
+    }
+
+    #roadCanvas, #mapCanvas { display: block; width: 100%; height: 225px; }
+
+    .touch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.38rem;
+      margin-top: 0.6rem;
+    }
+
+    .touch-btn {
+      background: #172033;
+      color: #f8fafc;
+      padding: 0.68rem 0.35rem;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .touch-btn.active { background: var(--accent); color: #05101a; }
+
+    .gp-line {
+      margin-top: 0.42rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem;
+      text-align: left;
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+    }
+
+    .job-card {
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .job-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+    }
+
+    .job-card p {
+      margin: 0.25rem 0 0.45rem;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0.45rem 0;
+      font-size: 0.82rem;
+    }
+
+    select {
+      background: #070b14;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.55rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <h1>UK HAUL // REAL ROADS</h1>
+      <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+        <button id="jobsBtn" type="button" class="ok">Jobs Board</button>
+        <button id="soundBtn" type="button" class="secondary">Sound: OFF</button>
+        <button id="settingsBtn" type="button" class="secondary">Settings</button>
+      </div>
+    </div>
+
+    <div class="job-banner">
+      <div>
+        <div id="activeJobTitle" class="job-title">Parcel Run · Bolton → Manchester</div>
+        <div id="activeJobSub" class="job-sub">Pay: £80 · 12.0 mi · A58 → M61 → M60</div>
+      </div>
+      <button id="newContractBtn" type="button" class="accent">Next Job</button>
+    </div>
+
+    <div class="hud">
+      <div class="stat"><span>SPEED</span><strong id="hudSpeed">0 MPH</strong></div>
+      <div class="stat"><span>ROAD</span><strong id="hudRoad">A58</strong></div>
+      <div class="stat"><span>LIMIT</span><strong id="hudLimit">60</strong></div>
+      <div class="stat"><span>LEFT</span><strong id="hudDist">12.0 mi</strong></div>
+      <div class="stat"><span>BANK</span><strong id="hudCash">£0</strong></div>
+    </div>
+
+    <div class="dual-view">
+      <div class="screen-box">
+        <canvas id="roadCanvas" width="340" height="225"></canvas>
+      </div>
+      <div class="screen-box">
+        <canvas id="mapCanvas" width="230" height="225"></canvas>
+      </div>
+    </div>
+
+    <div class="touch-grid">
+      <button type="button" class="touch-btn" data-ctl="left">◀ Steer</button>
+      <button type="button" class="touch-btn" data-ctl="right">Steer ▶</button>
+      <button type="button" class="touch-btn" data-ctl="gas">▲ Gas</button>
+      <button type="button" class="touch-btn" data-ctl="brk">▼ Brake</button>
+    </div>
+
+    <div id="gpLine" class="gp-line">UK Limits: M (70 mph / jam 50–40) · A Single (60 mph) · A Dual/M (70 mph) · Wales Default Restricted (20 mph)</div>
+  </div>
+
+  <div id="jobsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">UK Jobs</h3>
+        <button id="closeJobsBtn" type="button" class="secondary">✕</button>
+      </div>
+      <div id="jobsList"></div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">Vehicle &amp; Controls</h3>
+        <button id="closeSettingsBtn" type="button" class="secondary">✕</button>
+      </div>
+      <div class="row">
+        <label for="vehicleSelect">Vehicle</label>
+        <select id="vehicleSelect">
+          <option value="car">Car</option>
+          <option value="van">Van</option>
+          <option value="hgv">HGV (&gt;7.5t)</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="deadzoneSelect">Controller Deadzone</label>
+        <select id="deadzoneSelect">
+          <option value="0.15">15%</option>
+          <option value="0.25" selected>25%</option>
+          <option value="0.35">35%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Real UK roads & standard UK speed limits (mph)
+    const UK_JOBS = [
+      {
+        role: 'Parcel Courier',
+        from: 'Bolton',
+        to: 'Manchester',
+        pay: 80,
+        miles: 12.0,
+        segments: [
+          { code: 'A58', kind: 'A_SINGLE', baseLimit: 60, len: 0.25 },
+          { code: 'M61', kind: 'MOTORWAY', baseLimit: 70, len: 0.40 },
+          { code: 'M60', kind: 'MOTORWAY', baseLimit: 70, len: 0.35 }
+        ]
+      },
+      {
+        role: 'HGV Freight',
+        from: 'Birmingham',
+        to: 'Preston',
+        pay: 195,
+        miles: 98.0,
+        segments: [
+          { code: 'M6',  kind: 'MOTORWAY', baseLimit: 70, len: 0.85 },
+          { code: 'A6',  kind: 'A_SINGLE', baseLimit: 60, len: 0.15 }
+        ]
+      },
+      {
+        role: 'Express Parts',
+        from: 'Wrexham',
+        to: 'Conwy',
+        pay: 125,
+        miles: 45.0,
+        segments: [
+          { code: 'A55', kind: 'A_DUAL',       baseLimit: 70, len: 0.75 },
+          { code: 'A547',kind: 'WALES_RESTRICTED', baseLimit: 20, len: 0.25 }
+        ]
+      },
+      {
+        role: 'Private Hire',
+        from: 'Leeds',
+        to: 'London',
+        pay: 280,
+        miles: 195.0,
+        segments: [
+          { code: 'M1',  kind: 'MOTORWAY', baseLimit: 70, len: 1.0 }
+        ]
+      },
+      {
+        role: 'Courier',
+        from: 'Bristol',
+        to: 'Cardiff',
+        pay: 115,
+        miles: 44.0,
+        segments: [
+          { code: 'M4',  kind: 'MOTORWAY', baseLimit: 70, len: 0.75 },
+          { code: 'A48', kind: 'WALES_RESTRICTED', baseLimit: 20, len: 0.25 }
+        ]
+      }
+    ];
+
+    let jobIdx = 0;
+    let activeJob = UK_JOBS[0];
+    let progress = 0;
+    let cash = 0;
+    let speedMph = 0;
+    let playerX = 0;
+    let steerAngle = 0;
+    let roadScroll = 0;
+    let congestionLimit = null; // null, 50, or 40 on motorways
+    let jamTimer = 6;
+    let vehicleType = 'car';
+    let deadzone = 0.25;
+    let soundOn = false;
+    let traffic = [];
+
+    const roadCanvas = document.getElementById('roadCanvas');
+    const roadCtx = roadCanvas.getContext('2d');
+    const mapCanvas = document.getElementById('mapCanvas');
+    const mapCtx = mapCanvas.getContext('2d');
+
+    const hudSpeed = document.getElementById('hudSpeed');
+    const hudRoad = document.getElementById('hudRoad');
+    const hudLimit = document.getElementById('hudLimit');
+    const hudDist = document.getElementById('hudDist');
+    const hudCash = document.getElementById('hudCash');
+    const gpLine = document.getElementById('gpLine');
+
+    const jobsModal = document.getElementById('jobsModal');
+    const settingsModal = document.getElementById('settingsModal');
+
+    function renderJobs() {
+      const list = document.getElementById('jobsList');
+      list.innerHTML = '';
+      UK_JOBS.forEach((j, idx) => {
+        const el = document.createElement('div');
+        el.className = 'job-card';
+        el.innerHTML = `
+          <div class="job-card-top">
+            <span>${j.role} · ${j.from} → ${j.to}</span>
+            <span style="color:var(--ok);">£${j.pay}</span>
+          </div>
+          <p>${j.miles.toFixed(1)} mi · ${j.segments.map(s => s.code).join(' → ')}</p>
+          <button type="button" class="accent">Select Job</button>
+        `;
+        el.querySelector('button').addEventListener('click', () => {
+          setJob(idx);
+          jobsModal.classList.remove('open');
+        });
+        list.appendChild(el);
+      });
+    }
+
+    function setJob(idx) {
+      jobIdx = idx % UK_JOBS.length;
+      activeJob = UK_JOBS[jobIdx];
+      progress = 0;
+      speedMph = 0;
+      playerX = 0;
+      congestionLimit = null;
+      jamTimer = 6;
+      traffic = [];
+      document.getElementById('activeJobTitle').textContent =
+        `${activeJob.role} · ${activeJob.from} → ${activeJob.to}`;
+      document.getElementById('activeJobSub').textContent =
+        `Pay: £${activeJob.pay} · ${activeJob.miles.toFixed(1)} mi · ${activeJob.segments.map(s => s.code).join(' → ')}`;
+    }
+
+    document.getElementById('jobsBtn').addEventListener('click', () => {
+      renderJobs();
+      jobsModal.classList.add('open');
+    });
+    document.getElementById('closeJobsBtn').addEventListener('click', () => jobsModal.classList.remove('open'));
+    document.getElementById('newContractBtn').addEventListener('click', () => setJob(jobIdx + 1));
+
+    document.getElementById('settingsBtn').addEventListener('click', () => settingsModal.classList.add('open'));
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => settingsModal.classList.remove('open'));
+    document.getElementById('vehicleSelect').addEventListener('change', e => vehicleType = e.target.value);
+    document.getElementById('deadzoneSelect').addEventListener('change', e => deadzone = Number(e.target.value));
+
+    let audioCtx = null, engOsc = null, engGain = null;
+    function ensureAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      engOsc = audioCtx.createOscillator();
+      engGain = audioCtx.createGain();
+      engOsc.type = 'sawtooth';
+      engOsc.frequency.value = 50;
+      engGain.gain.value = 0;
+      engOsc.connect(engGain);
+      engGain.connect(audioCtx.destination);
+      engOsc.start();
+    }
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      ensureAudio();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      soundOn = !soundOn;
+      const b = document.getElementById('soundBtn');
+      b.textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+      b.classList.toggle('accent', soundOn);
+      b.classList.toggle('secondary', !soundOn);
+      engGain.gain.setTargetAtTime(soundOn ? 0.05 : 0, audioCtx.currentTime, 0.05);
+    });
+
+    const ctl = { left: false, right: false, gas: false, brk: false };
+    window.addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') ctl.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') ctl.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') ctl.gas = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') ctl.brk = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') ctl.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') ctl.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') ctl.gas = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') ctl.brk = false;
+    });
+
+    document.querySelectorAll('.touch-btn').forEach(b => {
+      const k = b.dataset.ctl;
+      const set = v => { ctl[k] = v; b.classList.toggle('active', v); };
+      b.addEventListener('pointerdown', e => { e.preventDefault(); set(true); });
+      b.addEventListener('pointerup', () => set(false));
+      b.addEventListener('pointerleave', () => set(false));
+      b.addEventListener('pointercancel', () => set(false));
+    });
+
+    function getSegment() {
+      let acc = 0;
+      for (const s of activeJob.segments) {
+        acc += s.len;
+        if (progress <= acc) return s;
+      }
+      return activeJob.segments[activeJob.segments.length - 1];
+    }
+
+    function getLimit(seg) {
+      let limit = seg.baseLimit;
+      if (seg.kind === 'MOTORWAY' && congestionLimit !== null) {
+        limit = congestionLimit;
+      }
+      if (vehicleType === 'hgv' && seg.kind === 'MOTORWAY') {
+        limit = Math.min(limit, 60);
+      } else if (vehicleType === 'hgv' && seg.kind === 'A_SINGLE') {
+        limit = Math.min(limit, 50);
+      }
+      return limit;
+    }
+
+    function spawnCar(seg, limit) {
+      const lanes = [-0.6, 0, 0.6];
+      const base = congestionLimit !== null ? Math.min(limit - 5, 38) : Math.max(18, limit - 8);
+      traffic.push({
+        x: lanes[Math.floor(Math.random() * lanes.length)],
+        z: 1.0,
+        speed: base + Math.random() * 10
+      });
+    }
+
+    let lastT = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      let gas = ctl.gas ? 1 : 0;
+      let brk = ctl.brk ? 1 : 0;
+      let steer = (ctl.right ? 1 : 0) - (ctl.left ? 1 : 0);
+
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+      const gp = pads.find(Boolean);
+      if (gp) {
+        gpLine.textContent = `Gamepad: ${gp.id}`;
+        const ax = gp.axes[0] || 0;
+        if (Math.abs(ax) > deadzone) steer = ax;
+        const r2 = gp.buttons[7]?.value || 0;
+        const l2 = gp.buttons[6]?.value || 0;
+        if (r2 > 0.05) gas = Math.max(gas, r2);
+        if (l2 > 0.05) brk = Math.max(brk, l2);
+      }
+
+      const seg = getSegment();
+      jamTimer -= dt;
+      if (jamTimer <= 0) {
+        if (seg.kind === 'MOTORWAY' && congestionLimit === null && Math.random() < 0.55) {
+          congestionLimit = Math.random() < 0.5 ? 50 : 40;
+          jamTimer = 6 + Math.random() * 4;
+        } else {
+          congestionLimit = null;
+          jamTimer = 7 + Math.random() * 5;
+        }
+      }
+
+      const limit = getLimit(seg);
+      const topCap = vehicleType === 'hgv' ? 65 : 100;
+      const accel = vehicleType === 'hgv' ? 28 : 54;
+
+      if (gas > 0.05) speedMph += gas * accel * dt;
+      else speedMph -= 15 * dt;
+      if (brk > 0.05) speedMph -= brk * 80 * dt;
+      speedMph = Math.max(0, Math.min(topCap, speedMph));
+
+      playerX += steer * 1.35 * dt * Math.min(1, 0.35 + speedMph / 50);
+      playerX = Math.max(-0.95, Math.min(0.95, playerX));
+      steerAngle += (steer * 0.5 - steerAngle) * 0.2;
+
+      progress += ((speedMph / 3600) * dt) / Math.max(1, activeJob.miles);
+      roadScroll = (roadScroll + speedMph * 0.025 * dt) % 1;
+
+      if (traffic.length === 0 || traffic[traffic.length - 1].z < 0.62) {
+        spawnCar(seg, limit);
+      }
+
+      for (let i = traffic.length - 1; i >= 0; i--) {
+        const c = traffic[i];
+        c.z -= ((speedMph - c.speed) * 0.013) * dt;
+        if (Math.abs(c.z - 0.06) < 0.05 && Math.abs(playerX - c.x) < 0.22) {
+          speedMph *= 0.35;
+          traffic.splice(i, 1);
+          continue;
+        }
+        if (c.z < -0.2 || c.z > 1.2) traffic.splice(i, 1);
+      }
+
+      if (progress >= 1) {
+        cash += activeJob.pay;
+        setJob(jobIdx + 1);
+      }
+
+      if (soundOn && audioCtx && engOsc) {
+        const mult = vehicleType === 'hgv' ? 0.68 : 1.08;
+        engOsc.frequency.setTargetAtTime(Math.max(38, (46 + speedMph * 1.2) * mult), audioCtx.currentTime, 0.04);
+      }
+
+      drawRoad(seg, limit, steer);
+      drawMap(seg, limit);
+
+      const rem = Math.max(0, activeJob.miles * (1 - progress));
+      hudSpeed.textContent = `${Math.round(speedMph)} MPH`;
+      hudSpeed.style.color = speedMph > limit + 3 ? 'var(--danger)' : 'var(--text)';
+      hudRoad.textContent = seg.code;
+      hudLimit.textContent = String(limit);
+      hudLimit.style.color = (seg.kind === 'MOTORWAY' && congestionLimit !== null) ? 'var(--warn)' : 'var(--ok)';
+      hudDist.textContent = `${rem.toFixed(1)} mi`;
+      hudCash.textContent = `£${cash}`;
+
+      requestAnimationFrame(tick);
+    }
+
+    function drawRoad(seg, limit, steer) {
+      const w = roadCanvas.width;
+      const h = roadCanvas.height;
+      const horizonY = 74;
+      const bottomY = h - 46;
+      const vx = w / 2 - steer * 26;
+
+      roadCtx.fillStyle = (seg.kind === 'MOTORWAY' && congestionLimit !== null) ? '#24180c' : '#0f1c30';
+      roadCtx.fillRect(0, 0, w, horizonY);
+
+      roadCtx.fillStyle = '#0c1613';
+      roadCtx.fillRect(0, horizonY, w, bottomY - horizonY);
+
+      roadCtx.fillStyle = '#1b2230';
+      roadCtx.beginPath();
+      roadCtx.moveTo(vx - 26, horizonY);
+      roadCtx.lineTo(vx + 26, horizonY);
+      roadCtx.lineTo(w * 0.96, bottomY);
+      roadCtx.lineTo(w * 0.04, bottomY);
+      roadCtx.closePath();
+      roadCtx.fill();
+
+      [-0.33, 0.33].forEach(frac => {
+        for (let i = 0; i < 6; i++) {
+          const t0 = ((i + roadScroll) / 6);
+          const t1 = Math.min(1, t0 + 0.08);
+          const p0 = t0 * t0, p1 = t1 * t1;
+          roadCtx.strokeStyle = 'rgba(226,232,240,0.75)';
+          roadCtx.lineWidth = 1 + p1 * 2.5;
+          roadCtx.beginPath();
+          roadCtx.moveTo(vx + (w / 2 - vx) * p0 + (26 + p0 * (w * 0.46 - 26)) * 2 * frac, horizonY + p0 * (bottomY - horizonY));
+          roadCtx.lineTo(vx + (w / 2 - vx) * p1 + (26 + p1 * (w * 0.46 - 26)) * 2 * frac, horizonY + p1 * (bottomY - horizonY));
+          roadCtx.stroke();
+        }
+      });
+
+      roadCtx.fillStyle = seg.kind === 'MOTORWAY' ? '#1d4ed8' : '#15803d';
+      roadCtx.fillRect(10, 10, 54, 20);
+      roadCtx.fillStyle = '#fff';
+      roadCtx.font = '800 10px system-ui';
+      roadCtx.textAlign = 'center';
+      roadCtx.fillText(seg.code, 37, 23);
+
+      roadCtx.fillStyle = '#f8fafc';
+      roadCtx.strokeStyle = '#dc2626';
+      roadCtx.lineWidth = 2.5;
+      roadCtx.beginPath();
+      roadCtx.arc(w - 24, 24, 15, 0, Math.PI * 2);
+      roadCtx.fill();
+      roadCtx.stroke();
+      roadCtx.fillStyle = '#0f172a';
+      roadCtx.font = '900 11px system-ui';
+      roadCtx.fillText(String(limit), w - 24, 28);
+
+      [...traffic].sort((a, b) => b.z - a.z).forEach(c => {
+        const d = Math.max(0, Math.min(1, 1 - c.z));
+        const p = d * d;
+        const cy = horizonY + p * (bottomY - horizonY);
+        const hw = 26 + p * (w * 0.46 - 26);
+        const cx = vx + (w / 2 - vx) * p + hw * c.x;
+        const cw = 10 + p * 30;
+        const ch = 8 + p * 22;
+        roadCtx.fillStyle = '#94a3b8';
+        roadCtx.fillRect(cx - cw / 2, cy - ch, cw, ch);
+        roadCtx.fillStyle = '#ef4444';
+        roadCtx.fillRect(cx - cw * 0.4, cy - ch * 0.35, cw * 0.25, 2.5);
+        roadCtx.fillRect(cx + cw * 0.15, cy - ch * 0.35, cw * 0.25, 2.5);
+      });
+
+      roadCtx.fillStyle = '#070a11';
+      roadCtx.fillRect(0, bottomY, w, h - bottomY);
+      roadCtx.save();
+      roadCtx.translate(w / 2, h - 12);
+      roadCtx.rotate(steerAngle);
+      roadCtx.strokeStyle = '#334155';
+      roadCtx.lineWidth = 7;
+      roadCtx.beginPath();
+      roadCtx.arc(0, 0, 34, 0, Math.PI * 2);
+      roadCtx.stroke();
+      roadCtx.restore();
+    }
+
+    function drawMap(seg, limit) {
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      mapCtx.fillStyle = '#060c17';
+      mapCtx.fillRect(0, 0, w, h);
+
+      const x0 = 55, y0 = 180;
+      const x1 = 175, y1 = 45;
+      mapCtx.strokeStyle = '#38bdf8';
+      mapCtx.lineWidth = 3;
+      mapCtx.beginPath();
+      mapCtx.moveTo(x0, y0);
+      mapCtx.lineTo(x1, y1);
+      mapCtx.stroke();
+
+      const px = x0 + (x1 - x0) * Math.min(1, progress);
+      const py = y0 + (y1 - y0) * Math.min(1, progress);
+      mapCtx.fillStyle = (seg.kind === 'MOTORWAY' && congestionLimit !== null) ? '#f59e0b' : '#4ade80';
+      mapCtx.beginPath();
+      mapCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+      mapCtx.fill();
+
+      mapCtx.fillStyle = '#e2e8f0';
+      mapCtx.font = '700 10px system-ui';
+      mapCtx.textAlign = 'left';
+      mapCtx.fillText(`${activeJob.from} → ${activeJob.to}`, 10, 16);
+      mapCtx.fillStyle = '#94a3b8';
+      mapCtx.font = '600 9px system-ui';
+      const statusTxt = (seg.kind === 'MOTORWAY' && congestionLimit !== null) ? `CONGESTION ${limit} mph` : `${limit} mph`;
+      mapCtx.fillText(`${seg.code} · ${statusTxt}`, 10, h - 10);
+    }
+
+    setJob(0);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
